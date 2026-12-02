@@ -57,31 +57,50 @@ class SaleService
                 ]);
             }
 
-            // Crédito Fiscal: el cliente debe ser contribuyente con NRC y documento. Se guarda
-            // un snapshot de sus datos fiscales en la venta (no cambia si luego se edita el cliente).
-            $customer = Customer::find($data['id_customer']);
+            $esCcf = ($data['document_type'] ?? null) === 'ccf';
 
-            if (($data['document_type'] ?? null) === 'ccf' && (! $customer
-                || $customer->customer_type !== Customer::TYPE_TAXPAYER
-                || blank($customer->nrc) || blank($customer->document_number))) {
-                throw ValidationException::withMessages([
-                    'id_customer' => 'Para Crédito Fiscal el cliente debe ser contribuyente con NRC y NIT/documento.',
-                ]);
-            }
-
-            $receptor = $customer ? [
-                'receptor_business_name' => $customer->name,
-                'receptor_document_type' => $customer->document_type,
-                'receptor_document_number' => $customer->document_number,
-                'receptor_nrc' => $customer->nrc,
-                'receptor_line' => $customer->commercial_line,
-                'receptor_address' => $customer->address,
+            // Crédito Fiscal: los datos fiscales del receptor se escriben en la venta. Para una
+            // Factura de consumidor final no se guarda receptor.
+            $receptor = $esCcf ? [
+                'receptor_business_name' => $data['receptor_business_name'] ?? null,
+                'receptor_document_type' => $data['receptor_document_type'] ?? null,
+                'receptor_document_number' => $data['receptor_document_number'] ?? null,
+                'receptor_nrc' => $data['receptor_nrc'] ?? null,
+                'receptor_line' => $data['receptor_line'] ?? null,
+                'receptor_address' => $data['receptor_address'] ?? null,
+                'receptor_id_department' => $data['receptor_id_department'] ?? null,
+                'receptor_id_municipality' => $data['receptor_id_municipality'] ?? null,
+                'receptor_id_district' => $data['receptor_id_district'] ?? null,
             ] : [];
+
+            // Autoligar el comprador a un cliente (para la Cartera de clientes): se busca por
+            // correo y, si no existe, se crea con los datos escritos en la venta.
+            $customer = Customer::firstOrCreate(
+                ['email' => $data['buyer_email']],
+                [
+                    'name' => trim(($data['buyer_first_name'] ?? '').' '.($data['buyer_last_name'] ?? '')) ?: ($data['buyer_email'] ?? 'Cliente'),
+                    'customer_type' => $esCcf ? Customer::TYPE_TAXPAYER : Customer::TYPE_FINAL,
+                    'phone' => $data['buyer_phone'] ?? null,
+                    'document_type' => $esCcf ? ($data['receptor_document_type'] ?? null) : null,
+                    'document_number' => $esCcf ? ($data['receptor_document_number'] ?? null) : null,
+                    'nrc' => $esCcf ? ($data['receptor_nrc'] ?? null) : null,
+                    'commercial_line' => $esCcf ? ($data['receptor_line'] ?? null) : null,
+                    'address' => $esCcf ? ($data['receptor_address'] ?? null) : null,
+                    'id_department' => $esCcf ? ($data['receptor_id_department'] ?? null) : null,
+                    'id_municipality' => $esCcf ? ($data['receptor_id_municipality'] ?? null) : null,
+                    'id_district' => $esCcf ? ($data['receptor_id_district'] ?? null) : null,
+                    'is_active' => true,
+                ]
+            );
 
             $sale = Sale::create([
                 'id_branch' => $data['id_branch'],
                 'id_cash_shift' => $shift->id_cash_shift,
-                'id_customer' => $data['id_customer'],
+                'id_customer' => $customer->id_customer,
+                'buyer_first_name' => $data['buyer_first_name'] ?? null,
+                'buyer_last_name' => $data['buyer_last_name'] ?? null,
+                'buyer_phone' => $data['buyer_phone'] ?? null,
+                'buyer_email' => $data['buyer_email'] ?? null,
                 'id_user' => Auth::id(),
                 'sale_date' => now(),
                 'document_type' => $data['document_type'],

@@ -64,12 +64,19 @@ class Sale extends Model
         'id_branch',
         'id_cash_shift',
         'id_customer',
+        'buyer_first_name',
+        'buyer_last_name',
+        'buyer_phone',
+        'buyer_email',
         'receptor_business_name',
         'receptor_document_type',
         'receptor_document_number',
         'receptor_nrc',
         'receptor_line',
         'receptor_address',
+        'receptor_id_department',
+        'receptor_id_municipality',
+        'receptor_id_district',
         'id_user',
         'sale_date',
         'document_type',
@@ -147,6 +154,32 @@ class Sale extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class, 'id_customer', 'id_customer');
+    }
+
+    public function receptorDepartment(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'receptor_id_department', 'id_department');
+    }
+
+    public function receptorMunicipality(): BelongsTo
+    {
+        return $this->belongsTo(Municipality::class, 'receptor_id_municipality', 'id_municipality');
+    }
+
+    public function receptorDistrict(): BelongsTo
+    {
+        return $this->belongsTo(District::class, 'receptor_id_district', 'id_district');
+    }
+
+    /**
+     * Nombre a mostrar del comprador: nombre + apellido escritos en la venta, o, en su defecto,
+     * la razón social del receptor o el nombre del cliente histórico.
+     */
+    public function buyerName(): string
+    {
+        $name = trim(($this->buyer_first_name ?? '').' '.($this->buyer_last_name ?? ''));
+
+        return $name !== '' ? $name : ($this->receptor_business_name ?? $this->customer?->name ?? 'Consumidor final');
     }
 
     public function user(): BelongsTo

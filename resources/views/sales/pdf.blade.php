@@ -55,11 +55,11 @@
         <tr>
             <td style="width: 50%;">
                 @php
-                    $docNum = $sale->receptor_document_number ?? $sale->customer?->document_number;
-                    $docType = $sale->receptor_document_type ?? $sale->customer?->document_type;
+                    $docNum = $sale->receptor_document_number;
+                    $docType = $sale->receptor_document_type;
                 @endphp
                 <span class="label">Cliente</span><br>
-                <strong>{{ $sale->receptor_business_name ?? $sale->customer->name ?? '-' }}</strong><br>
+                <strong>{{ $sale->receptor_business_name ?? $sale->buyerName() }}</strong><br>
                 @if($docNum)<span class="muted">{{ strtoupper($docType ?? '') }} {{ $docNum }}</span><br>@endif
                 @if($fiscal)
                     @if($sale->receptor_nrc)<span class="muted">NRC: {{ $sale->receptor_nrc }}</span><br>@endif

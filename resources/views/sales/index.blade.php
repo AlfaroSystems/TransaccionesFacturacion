@@ -38,7 +38,7 @@
                     <span class="font-bold text-primary dark:text-accent text-xs">{{ $sale->sale_code }}</span>
                     <span class="block text-muted text-xs">{{ $sale->sale_date?->format('d/m/Y H:i') }}</span>
                 </td>
-                <td class="text-sm font-semibold text-body">{{ $sale->customer->name ?? '-' }}</td>
+                <td class="text-sm font-semibold text-body">{{ $sale->buyerName() }}</td>
                 <td class="text-sm text-muted">{{ $sale->documentLabel() }}</td>
                 <td class="text-sm text-muted">{{ $sale->paymentLabel() }}</td>
                 <td class="text-sm text-right font-extrabold text-body">$ {{ number_format($sale->total, 2) }}</td>

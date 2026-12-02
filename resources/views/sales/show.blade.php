@@ -24,9 +24,9 @@
     </header>
 
     @if($sale->emailed_at)
-        <div class="mb-4 text-xs font-semibold text-emerald-600">Comprobante enviado a {{ $sale->customer->email ?? 'el cliente' }} el {{ $sale->emailed_at->format('d/m/Y H:i') }}.</div>
-    @elseif(!$sale->customer?->email)
-        <div class="mb-4 text-xs font-semibold text-amber-600">El cliente no tiene correo: no se envió el comprobante.</div>
+        <div class="mb-4 text-xs font-semibold text-emerald-600">Comprobante enviado a {{ $sale->buyer_email ?? 'el comprador' }} el {{ $sale->emailed_at->format('d/m/Y H:i') }}.</div>
+    @elseif(!$sale->buyer_email)
+        <div class="mb-4 text-xs font-semibold text-amber-600">El comprador no tiene correo: no se envió el comprobante.</div>
     @endif
 
     @if(session('success'))
@@ -34,7 +34,7 @@
     @endif
 
     <div class="ui-surface p-5 mb-5 grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-        <div><span class="block text-[10px] font-bold text-slate-400 uppercase">Cliente</span><span class="font-semibold text-slate-700">{{ $sale->customer->name ?? '-' }}</span></div>
+        <div><span class="block text-[10px] font-bold text-slate-400 uppercase">Cliente</span><span class="font-semibold text-slate-700">{{ $sale->buyerName() }}</span></div>
         <div><span class="block text-[10px] font-bold text-slate-400 uppercase">Sucursal</span><span class="font-semibold text-slate-700">{{ $sale->branch->name ?? '-' }}</span></div>
         <div><span class="block text-[10px] font-bold text-slate-400 uppercase">Documento</span><span class="font-semibold text-slate-700">{{ $sale->documentLabel() }}</span></div>
         <div><span class="block text-[10px] font-bold text-slate-400 uppercase">Forma de pago</span><span class="font-semibold text-slate-700">{{ $sale->paymentLabel() }}</span></div>

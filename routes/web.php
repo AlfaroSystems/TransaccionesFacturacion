@@ -97,8 +97,8 @@ Route::middleware('auth')->group(function () {
     Route::post('inventory-transfers/{transfer}/regularize', [InventoryTransferController::class, 'regularize'])->name('inventory-transfers.regularize');
     Route::post('inventory-transfers/{transfer}/cancel', [InventoryTransferController::class, 'cancel'])->name('inventory-transfers.cancel');
     Route::resource('inventory-transfers', InventoryTransferController::class)->parameters(['inventory-transfers' => 'transfer']);
-    Route::resource('employees', EmployeeController::class)->except(['show']);
-    Route::resource('vehicles', VehicleController::class)->except(['show']);
+    Route::resource('employees', EmployeeController::class)->except(['show', 'create', 'edit']);
+    Route::resource('vehicles', VehicleController::class)->except(['show', 'create', 'edit']);
     // Lotes: nacen por ubicar al aplicar el retaceo; se reparten en ubicaciones y al confirmar
     // la colocación entran al inventario. Luego se cambian de ubicación con movimientos
     Route::get('inventory/lots', [InventoryLotController::class, 'index'])->name('inventory.lots.index');

@@ -61,7 +61,7 @@
                             <a href="{{ route('sales.show', $sale) }}" class="font-bold text-primary dark:text-accent">{{ $sale->sale_code }}</a>
                             <span class="block text-xs text-slate-400">{{ $sale->sale_date?->format('d/m/Y') }}</span>
                         </td>
-                        <td class="py-3 px-5 bg-surface border-y border-line text-sm text-slate-600">{{ $sale->customer->name ?? '-' }}</td>
+                        <td class="py-3 px-5 bg-surface border-y border-line text-sm text-slate-600">{{ $sale->buyerName() }}</td>
                         <td class="py-3 px-5 bg-surface border-y border-line text-sm text-right text-slate-700">$ {{ number_format($sale->subtotal, 2) }}</td>
                         <td class="py-3 px-5 bg-surface border-y border-line text-sm text-right text-slate-500">$ {{ number_format($sale->total_cost, 2) }}</td>
                         <td class="py-3 px-5 bg-surface rounded-r-2xl border-r border-y border-line text-sm text-right font-bold {{ $u >= 0 ? 'text-emerald-600' : 'text-rose-600' }}">$ {{ number_format($u, 2) }}</td>

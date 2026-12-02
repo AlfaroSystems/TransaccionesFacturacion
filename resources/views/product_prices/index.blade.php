@@ -39,19 +39,33 @@
                             <th class="py-2">Presentación</th>
                             <th class="py-2 text-center">Factor (u. base)</th>
                             <th class="py-2 text-right">Precio vigente</th>
+                            <th class="py-2 text-right">Costo</th>
+                            <th class="py-2 text-right">Margen</th>
                             <th class="py-2">Desde</th>
                             <th class="py-2 text-center">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($product->presentations as $pres)
-                            @php $current = $pres->currentPrice; @endphp
+                            @php
+                                $current = $pres->currentPrice;
+                                $costoBase = $costos[$product->id_product] ?? null;
+                                $costoPres = $costoBase !== null ? (float) $costoBase * (float) $pres->factor : null;
+                                $margen = ($costoPres !== null && $current) ? (float) $current->price - $costoPres : null;
+                                $margenPct = ($margen !== null && (float) $current->price > 0) ? $margen / (float) $current->price * 100 : null;
+                            @endphp
                             <tr class="border-b border-line/60 {{ $pres->is_active ? '' : 'opacity-50' }}">
                                 <td class="py-2 font-semibold text-body">{{ $pres->name }}</td>
                                 <td class="py-2 text-center text-muted">{{ rtrim(rtrim(number_format($pres->factor, 4), '0'), '.') }}</td>
                                 <td class="py-2 text-right">
                                     @if($current)<span class="font-extrabold text-body">$ {{ number_format($current->price, 2) }}</span>
                                     @else<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-amber-100 text-amber-700 border border-amber-200 uppercase">Sin precio</span>@endif
+                                </td>
+                                <td class="py-2 text-right text-muted">{{ $costoPres !== null ? '$ '.number_format($costoPres, 2) : '—' }}</td>
+                                <td class="py-2 text-right">
+                                    @if($margen !== null)
+                                        <span class="font-bold {{ $margen < 0 ? 'text-rose-600' : ($margen == 0.0 ? 'text-amber-600' : 'text-emerald-600') }}">$ {{ number_format($margen, 2) }}@if($margenPct !== null) <span class="text-[10px] font-semibold">({{ number_format($margenPct, 1) }}%)</span>@endif</span>
+                                    @else<span class="text-muted">—</span>@endif
                                 </td>
                                 <td class="py-2 text-muted text-xs">{{ $current ? $current->valid_from->format('d/m/Y H:i') : '-' }}</td>
                                 <td class="py-2 text-center">
@@ -66,7 +80,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="5" class="py-4 text-center text-muted">Sin presentaciones.</td></tr>
+                            <tr><td colspan="7" class="py-4 text-center text-muted">Sin presentaciones.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -99,17 +113,27 @@
 
             {{-- MODALES por presentación --}}
             @foreach($product->presentations as $pres)
-                @php $current = $pres->currentPrice; @endphp
+                @php
+                    $current = $pres->currentPrice;
+                    $costoBase = $costos[$product->id_product] ?? null;
+                    $costoPres = $costoBase !== null ? (float) $costoBase * (float) $pres->factor : null;
+                @endphp
                 @can('prices.cambiar')
                     <div id="change-pres-{{ $pres->id_product_presentation }}" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 backdrop-blur-xs">
                         <div class="bg-surface rounded-3xl p-6 max-w-sm w-full pop-shadow mx-4 border border-line">
                             <div class="flex items-center justify-between border-b border-line pb-4 mb-5"><h3 class="text-lg font-extrabold text-body">{{ $current ? 'Cambiar' : 'Asignar' }} precio</h3><button type="button" onclick="closeModal('change-pres-{{ $pres->id_product_presentation }}')" class="text-muted text-xl">✕</button></div>
                             <p class="text-sm text-muted mb-4">{{ $product->name }} — <strong>{{ $pres->name }}</strong>@if($current)<span class="block text-xs">Vigente: $ {{ number_format($current->price, 2) }}</span>@endif</p>
-                            <form action="{{ route('prices.change', $pres) }}" method="POST" class="space-y-4">
+                            <form action="{{ route('prices.change', $pres) }}" method="POST" class="space-y-4" onsubmit="return confirmarMargen(this)">
                                 @csrf
                                 <div>
                                     <label class="ui-label">Nuevo precio *</label>
-                                    <input type="number" step="0.01" min="0" name="price" value="{{ $current->price ?? '' }}" required class="w-full px-4 py-2.5 rounded-xl border border-line text-sm">
+                                    <input type="number" step="0.01" min="0" name="price" value="{{ $current->price ?? '' }}" required
+                                        class="price-cost-input w-full px-4 py-2.5 rounded-xl border border-line text-sm"
+                                        data-cost="{{ $costoPres !== null ? number_format($costoPres, 4, '.', '') : '' }}"
+                                        data-hint="hint-{{ $pres->id_product_presentation }}">
+                                    <p id="hint-{{ $pres->id_product_presentation }}" class="text-xs mt-1 text-muted">
+                                        @if($costoPres !== null)Costo: $ {{ number_format($costoPres, 2) }}@else Sin costo registrado @endif
+                                    </p>
                                 </div>
                                 <div>
                                     <label class="ui-label">Motivo / Observación</label>
@@ -154,4 +178,40 @@
 
     @if($products->hasPages())<div class="mt-6">{{ $products->links() }}</div>@endif
 </div>
+
+<script>
+    function fmtMoney(n) {
+        return '$ ' + Number(n).toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    // Actualiza la pista de costo/margen bajo el input de precio del modal
+    function actualizarMargen(input) {
+        const hint = document.getElementById(input.dataset.hint);
+        if (!hint) return;
+        const cost = parseFloat(input.dataset.cost);
+        const price = parseFloat(input.value);
+        if (isNaN(cost)) { hint.textContent = 'Sin costo registrado'; hint.className = 'text-xs mt-1 text-muted'; return; }
+        if (isNaN(price)) { hint.textContent = 'Costo: ' + fmtMoney(cost); hint.className = 'text-xs mt-1 text-muted'; return; }
+        const m = price - cost;
+        const pct = price > 0 ? (m / price * 100) : 0;
+        hint.textContent = 'Costo: ' + fmtMoney(cost) + ' · Margen: ' + fmtMoney(m) + ' (' + pct.toFixed(1) + '%)';
+        hint.className = 'text-xs mt-1 font-semibold ' + (m < 0 ? 'text-rose-600' : (m === 0 ? 'text-amber-600' : 'text-emerald-600'));
+    }
+    // Avisa (sin impedir) si el precio queda por debajo o igual al costo
+    function confirmarMargen(form) {
+        const input = form.querySelector('.price-cost-input');
+        if (!input) return true;
+        const cost = parseFloat(input.dataset.cost);
+        const price = parseFloat(input.value);
+        if (!isNaN(cost) && !isNaN(price) && price <= cost) {
+            return confirm('El precio (' + fmtMoney(price) + ') es menor o igual al costo (' + fmtMoney(cost) + '). ¿Guardar de todos modos?');
+        }
+        return true;
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.price-cost-input').forEach(function (input) {
+            actualizarMargen(input);
+            input.addEventListener('input', function () { actualizarMargen(input); });
+        });
+    });
+</script>
 @endsection

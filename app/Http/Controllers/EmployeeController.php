@@ -39,14 +39,12 @@ class EmployeeController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('employees.index', compact('employees', 'search', 'estado'));
-    }
-
-    public function create()
-    {
-        Gate::authorize('employees.crear');
-
-        return view('employees.form', ['employee' => null, 'branches' => $this->sucursales()]);
+        return view('employees.index', [
+            'employees' => $employees,
+            'search' => $search,
+            'estado' => $estado,
+            'branches' => $this->sucursales(),
+        ]);
     }
 
     public function store(Request $request)
@@ -58,13 +56,6 @@ class EmployeeController extends Controller
         return redirect()
             ->route('employees.index')
             ->with('success', "Empleado {$employee->fullName()} registrado.");
-    }
-
-    public function edit(Employee $employee)
-    {
-        Gate::authorize('employees.editar');
-
-        return view('employees.form', ['employee' => $employee, 'branches' => $this->sucursales($employee)]);
     }
 
     public function update(Request $request, Employee $employee)

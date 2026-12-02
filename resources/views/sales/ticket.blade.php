@@ -34,7 +34,7 @@
     <div>No.: {{ $sale->sale_code }}@if($sale->fiscal_document_number) / {{ $sale->fiscal_document_number }}@endif</div>
     <div>Fecha: {{ $sale->sale_date?->format('d/m/Y H:i') }}</div>
     <div>Cajero: {{ $sale->user->name ?? '—' }}</div>
-    <div>Cliente: {{ $sale->receptor_business_name ?? $sale->customer->name ?? 'Consumidor final' }}</div>
+    <div>Cliente: {{ $sale->receptor_business_name ?? $sale->buyerName() }}</div>
     <hr>
     <table>
         @foreach($sale->details as $detail)

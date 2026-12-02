@@ -58,8 +58,6 @@ class SaleController extends Controller
                 ->with('info', 'Abre la caja de la sucursal antes de registrar ventas.');
         }
 
-        $customers = Customer::active()->orderBy('name')->get(['id_customer', 'name', 'customer_type', 'email']);
-
         // Productos vendibles: activos y con al menos una presentación con precio vigente
         $products = Product::active()
             ->with(['presentations' => fn ($q) => $q->where('is_active', true), 'presentations.currentPrice'])
@@ -87,21 +85,36 @@ class SaleController extends Controller
         $municipalities = \App\Models\Municipality::orderBy('name')->get();
         $districts = \App\Models\District::orderBy('name')->get();
 
-        return view('sales.create', compact('branches', 'customers', 'products', 'departments', 'municipalities', 'districts'));
+        return view('sales.create', compact('branches', 'products', 'departments', 'municipalities', 'districts'));
     }
 
     public function store(Request $request)
     {
         Gate::authorize('sales.crear');
 
+        // En Crédito Fiscal se exigen los datos fiscales del receptor
+        $esCcf = $request->input('document_type') === 'ccf';
+
         $validated = $request->validate([
             'id_branch' => ['required', 'integer', 'exists:branches,id_branch'],
-            'id_customer' => ['required', 'integer', Rule::exists('customers', 'id_customer')->where('is_active', true)],
+            'buyer_first_name' => ['required', 'string', 'max:100'],
+            'buyer_last_name' => ['required', 'string', 'max:100'],
+            'buyer_phone' => ['nullable', 'string', 'max:30'],
+            'buyer_email' => ['required', 'email', 'max:255'],
             'document_type' => ['required', Rule::in(array_keys(Sale::DOCUMENT_LABELS))],
             'payment_method' => ['required', Rule::in(array_keys(Sale::PAYMENT_LABELS))],
             'payment_reference' => [Rule::requiredIf(in_array($request->input('payment_method'), ['credit_card', 'check'], true)), 'nullable', 'string', 'max:100'],
             'payment_bank' => ['nullable', 'string', 'max:100'],
             'payment_document_number' => ['nullable', 'string', 'max:100'],
+            'receptor_business_name' => [Rule::requiredIf($esCcf), 'nullable', 'string', 'max:255'],
+            'receptor_document_type' => [Rule::requiredIf($esCcf), 'nullable', Rule::in(['nit', 'dui'])],
+            'receptor_document_number' => [Rule::requiredIf($esCcf), 'nullable', 'string', 'max:50'],
+            'receptor_nrc' => [Rule::requiredIf($esCcf), 'nullable', 'string', 'max:50'],
+            'receptor_line' => [Rule::requiredIf($esCcf), 'nullable', 'string', 'max:255'],
+            'receptor_address' => [Rule::requiredIf($esCcf), 'nullable', 'string', 'max:255'],
+            'receptor_id_department' => [Rule::requiredIf($esCcf), 'nullable', 'integer', 'exists:departments,id_department'],
+            'receptor_id_municipality' => [Rule::requiredIf($esCcf), 'nullable', 'integer', 'exists:municipalities,id_municipality'],
+            'receptor_id_district' => [Rule::requiredIf($esCcf), 'nullable', 'integer', 'exists:districts,id_district'],
             'fiscal_document_number' => ['nullable', 'string', 'max:50'],
             'tax_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
@@ -111,7 +124,7 @@ class SaleController extends Controller
             'lines.*.discount' => ['nullable', 'numeric', 'min:0'],
         ], [
             'lines.required' => 'Agregue al menos un producto a la venta.',
-            'id_customer.exists' => 'Seleccione un cliente activo.',
+            'receptor_business_name.required' => 'Para Crédito Fiscal complete los datos fiscales del receptor.',
         ]);
 
         if (! BranchAccess::ownsBranch($validated['id_branch'])) {
@@ -178,7 +191,7 @@ class SaleController extends Controller
      */
     private function enviarComprobante(Sale $sale): ?bool
     {
-        $email = $sale->customer?->email;
+        $email = $sale->buyer_email;
 
         if (! $email) {
             return false;

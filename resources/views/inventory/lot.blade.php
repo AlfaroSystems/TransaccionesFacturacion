@@ -6,6 +6,9 @@
     $qty = fn ($value) => rtrim(rtrim(number_format((float) $value, 4, '.', ''), '0'), '.');
     $inputClass = 'w-full px-3 py-2 rounded-xl border border-line dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800 text-slate-800 dark:text-slate-100 text-sm';
     $unidad = $lot->purchaseDetail?->unit?->name ?? $lot->product?->purchaseUnit?->name;
+    // Unidades de tipo "unidad" (piezas) no admiten fracciones: sus cantidades van en enteros.
+    $esEntero = ($lot->purchaseDetail?->unit?->type ?? $lot->product?->purchaseUnit?->type) === 'unidad';
+    $stepCantidad = $esEntero ? '1' : '0.0001';
     $statusClass = match ($lot->status) {
         'active' => 'bg-primary-soft text-on-primary-soft border-teal-300 dark:bg-teal-950 dark:text-teal-300 dark:border-teal-800',
         'pending_placement' => 'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
@@ -157,7 +160,7 @@
                                 <tr class="parte-fila">
                                     <td class="py-3 px-4 text-xs font-bold whitespace-nowrap">{{ $loop->first ? $lot->lot_code : 'Lote nuevo' }}</td>
                                     <td class="py-3 px-4">
-                                        <input type="number" step="0.0001" min="0" name="parts[{{ $i }}][quantity]" value="{{ $parte['quantity'] ?? '' }}" required class="{{ $inputClass }} text-right font-mono parte-cantidad @error("parts.$i.quantity") border-rose-400 @enderror">
+                                        <input type="number" step="{{ $stepCantidad }}" min="0" name="parts[{{ $i }}][quantity]" value="{{ $parte['quantity'] ?? '' }}" required class="{{ $inputClass }} text-right font-mono parte-cantidad @error("parts.$i.quantity") border-rose-400 @enderror">
                                     </td>
                                     <td class="py-3 px-4"><input type="text" name="parts[{{ $i }}][supplier_lot_number]" maxlength="100" value="{{ $parte['supplier_lot_number'] ?? '' }}" class="{{ $inputClass }}"></td>
                                     <td class="py-3 px-4"><input type="date" name="parts[{{ $i }}][expiration_date]" value="{{ $parte['expiration_date'] ?? '' }}" class="{{ $inputClass }}"></td>
@@ -181,7 +184,7 @@
                     <template id="partePlantilla">
                         <tr class="parte-fila">
                             <td class="py-3 px-4 text-xs font-bold whitespace-nowrap">Lote nuevo</td>
-                            <td class="py-3 px-4"><input type="number" step="0.0001" min="0" name="parts[__i__][quantity]" required class="{{ $inputClass }} text-right font-mono parte-cantidad"></td>
+                            <td class="py-3 px-4"><input type="number" step="{{ $stepCantidad }}" min="0" name="parts[__i__][quantity]" required class="{{ $inputClass }} text-right font-mono parte-cantidad"></td>
                             <td class="py-3 px-4"><input type="text" name="parts[__i__][supplier_lot_number]" maxlength="100" class="{{ $inputClass }}"></td>
                             <td class="py-3 px-4"><input type="date" name="parts[__i__][expiration_date]" class="{{ $inputClass }}"></td>
                             <td class="py-3 px-4 text-right"><button type="button" class="parte-quitar text-slate-400 hover:text-rose-500 font-bold" title="Quitar parte">✕</button></td>
@@ -225,7 +228,7 @@
                                     @enderror
                                 </td>
                                 <td class="py-3 px-4">
-                                    <input type="number" step="0.0001" min="0" name="placements[{{ $i }}][quantity]" value="{{ $fila['quantity'] ?? '' }}" class="{{ $inputClass }} text-right font-mono reparto-cantidad @error("placements.$i.quantity") border-rose-400 @enderror">
+                                    <input type="number" step="{{ $stepCantidad }}" min="0" name="placements[{{ $i }}][quantity]" value="{{ $fila['quantity'] ?? '' }}" class="{{ $inputClass }} text-right font-mono reparto-cantidad @error("placements.$i.quantity") border-rose-400 @enderror">
                                     @error("placements.$i.quantity")
                                         <p class="text-rose-500 text-[11px] font-semibold mt-1">{{ $message }}</p>
                                     @enderror
@@ -261,7 +264,7 @@
                             </select>
                         </td>
                         <td class="py-3 px-4">
-                            <input type="number" step="0.0001" min="0" name="placements[__i__][quantity]" class="{{ $inputClass }} text-right font-mono reparto-cantidad">
+                            <input type="number" step="{{ $stepCantidad }}" min="0" name="placements[__i__][quantity]" class="{{ $inputClass }} text-right font-mono reparto-cantidad">
                         </td>
                         <td class="py-3 px-4 text-right">
                             <button type="button" class="reparto-quitar text-slate-400 hover:text-rose-500 font-bold" title="Quitar fila">✕</button>
@@ -317,7 +320,7 @@
                                                 <option value="{{ $destino->id_inventory_location }}">{{ $destino->location?->code }}</option>
                                             @endforeach
                                         </select>
-                                        <input type="number" step="0.0001" min="0.0001" max="{{ max(0, (float) $fila->stock - $fila->apartado) }}" name="quantity" required value="{{ max(0, (float) $fila->stock - $fila->apartado) }}" class="{{ $inputClass }} md:w-28 text-right font-mono">
+                                        <input type="number" step="{{ $stepCantidad }}" min="{{ $esEntero ? '1' : '0.0001' }}" max="{{ max(0, (float) $fila->stock - $fila->apartado) }}" name="quantity" required value="{{ max(0, (float) $fila->stock - $fila->apartado) }}" class="{{ $inputClass }} md:w-28 text-right font-mono">
                                         <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white">Mover</button>
                                     </form>
                                     @endif
@@ -368,7 +371,7 @@
                     </div>
                     <div class="md:col-span-2">
                         <label class="block text-[11px] font-bold text-slate-400 uppercase mb-1">Contado ({{ $unidad }}) *</label>
-                        <input type="number" step="0.0001" min="0" name="quantity_counted" required value="{{ old('quantity_counted') }}" class="{{ $inputClass }} text-right font-mono @error('quantity_counted') border-rose-400 @enderror">
+                        <input type="number" step="{{ $stepCantidad }}" min="0" name="quantity_counted" required value="{{ old('quantity_counted') }}" class="{{ $inputClass }} text-right font-mono @error('quantity_counted') border-rose-400 @enderror">
                         @error('quantity_counted')
                             <p class="text-rose-500 text-[11px] font-semibold mt-1">{{ $message }}</p>
                         @enderror

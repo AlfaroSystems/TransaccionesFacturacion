@@ -71,10 +71,10 @@
                 </div>
                 <div>
                     <label class="ui-label">Vehículo</label>
-                    <select name="id_vehicle" class="{{ $inputClass }} @error('id_vehicle') border-rose-400 @enderror">
+                    <select name="id_vehicle" id="transfer-vehicle" class="{{ $inputClass }} @error('id_vehicle') border-rose-400 @enderror">
                         <option value="">-- Sin indicar --</option>
                         @foreach($vehiculos as $vehiculo)
-                            <option value="{{ $vehiculo->id_vehicle }}" @selected((string) old('id_vehicle', $transfer?->id_vehicle) === (string) $vehiculo->id_vehicle)>{{ $vehiculo->label() }}</option>
+                            <option value="{{ $vehiculo->id_vehicle }}" data-driver="{{ $vehiculo->id_responsible_employee }}" @selected((string) old('id_vehicle', $transfer?->id_vehicle) === (string) $vehiculo->id_vehicle)>{{ $vehiculo->label() }}</option>
                         @endforeach
                     </select>
                     @error('id_vehicle')
@@ -86,7 +86,7 @@
                 </div>
                 <div>
                     <label class="ui-label">Motorista</label>
-                    <select name="id_driver_employee" class="{{ $inputClass }} @error('id_driver_employee') border-rose-400 @enderror">
+                    <select name="id_driver_employee" id="transfer-driver" class="{{ $inputClass }} @error('id_driver_employee') border-rose-400 @enderror">
                         <option value="">-- Sin indicar --</option>
                         @foreach($motoristas as $empleado)
                             <option value="{{ $empleado->id_employee }}" @selected((string) old('id_driver_employee', $transfer?->id_driver_employee) === (string) $empleado->id_employee)>{{ $empleado->fullName() }}{{ $empleado->position ? ' · '.$empleado->position : '' }}</option>
@@ -179,4 +179,27 @@
         </form>
     @endif
 </div>
+
+<script>
+    // Al elegir vehículo, cargar su motorista (responsable) automáticamente.
+    (function () {
+        const vehiculo = document.getElementById('transfer-vehicle');
+        const motorista = document.getElementById('transfer-driver');
+        if (!vehiculo || !motorista) return;
+
+        function cargarMotorista(soloSiVacio) {
+            if (soloSiVacio && motorista.value) return;
+            const opcion = vehiculo.options[vehiculo.selectedIndex];
+            const idDriver = opcion ? (opcion.dataset.driver || '') : '';
+            // Solo si el vehículo tiene responsable y existe como opción de motorista
+            if (idDriver && motorista.querySelector('option[value="' + idDriver + '"]')) {
+                motorista.value = idDriver;
+            }
+        }
+
+        vehiculo.addEventListener('change', () => cargarMotorista(false));
+        // Si el vehículo viene preseleccionado y aún no hay motorista, sincronizar al cargar.
+        cargarMotorista(true);
+    })();
+</script>
 @endsection

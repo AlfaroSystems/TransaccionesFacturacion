@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\InventoryCostAverage;
 use App\Models\Product;
 use App\Models\ProductPresentation;
 use App\Services\PriceService;
@@ -38,7 +39,12 @@ class ProductPriceController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('product_prices.index', compact('products'));
+        // Costo promedio ponderado por unidad base (incluye retaceo), para mostrar margen.
+        // El scope de empresa ya limita a la del usuario; para un admin es la de los datos.
+        $costos = InventoryCostAverage::whereIn('id_product', $products->pluck('id_product'))
+            ->pluck('average_unit_cost', 'id_product');
+
+        return view('product_prices.index', compact('products', 'costos'));
     }
 
     /**

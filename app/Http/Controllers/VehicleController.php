@@ -42,14 +42,11 @@ class VehicleController extends Controller
             ->paginate(20)
             ->withQueryString();
 
-        return view('vehicles.index', compact('vehicles', 'search'));
-    }
-
-    public function create()
-    {
-        Gate::authorize('vehicles.crear');
-
-        return view('vehicles.form', ['vehicle' => null, ...$this->datosDelFormulario()]);
+        return view('vehicles.index', [
+            'vehicles' => $vehicles,
+            'search' => $search,
+            ...$this->datosDelFormulario(),
+        ]);
     }
 
     public function store(Request $request)
@@ -68,15 +65,6 @@ class VehicleController extends Controller
         return redirect()
             ->route('vehicles.index')
             ->with('success', "Vehículo {$vehicle->license_plate} registrado.");
-    }
-
-    public function edit(Vehicle $vehicle)
-    {
-        Gate::authorize('vehicles.editar');
-
-        $vehicle->load('locations');
-
-        return view('vehicles.form', ['vehicle' => $vehicle, ...$this->datosDelFormulario($vehicle)]);
     }
 
     public function update(Request $request, Vehicle $vehicle)

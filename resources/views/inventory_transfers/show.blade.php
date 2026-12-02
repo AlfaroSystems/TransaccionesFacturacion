@@ -68,7 +68,7 @@
 
             @if($estado === T::STATUS_PENDING_AUTHORIZATION)
                 @can('inventory.autorizar_traslados')
-                    <form method="POST" action="{{ route('inventory-transfers.authorize', $transfer) }}" onsubmit="return confirm('¿Autorizar el traslado?')">
+                    <form method="POST" action="{{ route('inventory-transfers.authorize', $transfer) }}" data-confirm="¿Autorizar el traslado?">
                         @csrf
                         <button type="submit" class="{{ $btn }} bg-emerald-600 hover:bg-emerald-700 text-white">Autorizar</button>
                     </form>
@@ -93,7 +93,7 @@
 
             @if($estado === T::STATUS_PARTIALLY_RECEIVED)
                 @can('inventory.recibir_traslados')
-                    <form method="POST" action="{{ route('inventory-transfers.continue-transit', $transfer) }}" onsubmit="return confirm('¿Lo que falta llega después? El traslado vuelve a En tránsito.')">
+                    <form method="POST" action="{{ route('inventory-transfers.continue-transit', $transfer) }}" data-confirm="¿Lo que falta llega después? El traslado vuelve a En tránsito.">
                         @csrf
                         <button type="submit" class="{{ $btn }} bg-orange-50 text-orange-700 hover:bg-orange-100 dark:bg-orange-950/50 dark:text-orange-300">Sigue en tránsito</button>
                     </form>
@@ -108,7 +108,7 @@
 
             @if($estado === T::STATUS_WITH_DISCREPANCY)
                 @can('inventory.regularizar_traslados')
-                    <form method="POST" action="{{ route('inventory-transfers.regularize', $transfer) }}" onsubmit="return confirm('¿Regularizar las existencias? Faltantes y daños salen del vehículo como pérdida y los sobrantes entran a la bodega destino. El traslado se cierra.')">
+                    <form method="POST" action="{{ route('inventory-transfers.regularize', $transfer) }}" data-confirm="¿Regularizar las existencias? Faltantes y daños salen del vehículo como pérdida y los sobrantes entran a la bodega destino. El traslado se cierra.">
                         @csrf
                         <button type="submit" class="{{ $btn }} bg-emerald-600 hover:bg-emerald-700 text-white">Regularizar existencias</button>
                     </form>
@@ -117,7 +117,7 @@
 
             @if($transfer->isCancellable())
                 @can('inventory.trasladar')
-                    <form method="POST" action="{{ route('inventory-transfers.cancel', $transfer) }}" onsubmit="return confirm('¿Cancelar el traslado?')">
+                    <form method="POST" action="{{ route('inventory-transfers.cancel', $transfer) }}" data-confirm="¿Cancelar el traslado?">
                         @csrf
                         <button type="submit" class="{{ $btn }} bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/50 dark:text-rose-300">Cancelar</button>
                     </form>
@@ -126,7 +126,7 @@
 
             @if($estado === T::STATUS_DRAFT)
                 @can('inventory.trasladar')
-                    <form method="POST" action="{{ route('inventory-transfers.destroy', $transfer) }}" onsubmit="return confirm('¿Eliminar el borrador?')">
+                    <form method="POST" action="{{ route('inventory-transfers.destroy', $transfer) }}" data-confirm="¿Eliminar el borrador?">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="{{ $btn }} text-slate-500 hover:text-rose-600">Eliminar</button>
@@ -214,7 +214,7 @@
 
     @if($estado === T::STATUS_PREPARING)
         <!-- Confirmar despacho: lo preparado sale de la bodega origen y entra al vehículo -->
-        <form method="POST" action="{{ route('inventory-transfers.dispatch', $transfer) }}" class="bg-surface dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-xs overflow-hidden">
+        <form method="POST" action="{{ route('inventory-transfers.dispatch', $transfer) }}" data-confirm="¿Confirmar el despacho? Lo preparado sale de {{ addslashes($transfer->sourceWarehouse?->name) }} y queda en el vehículo." class="bg-surface dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-xs overflow-hidden">
             @csrf
             <div class="px-6 py-4 border-b border-line dark:border-slate-800 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                 <div>
@@ -279,13 +279,13 @@
             </div>
             @can('inventory.trasladar')
                 <div class="px-6 py-4 border-t border-line dark:border-slate-800 flex justify-end">
-                    <button type="submit" onclick="return confirm('¿Confirmar el despacho? Lo preparado sale de {{ addslashes($transfer->sourceWarehouse?->name) }} y queda en el vehículo.')" class="bg-[#005e66] hover:bg-[#004d54] text-white font-bold py-2.5 px-6 rounded-xl text-sm transition-all shadow-xs">Confirmar despacho</button>
+                    <button type="submit" class="bg-[#005e66] hover:bg-[#004d54] text-white font-bold py-2.5 px-6 rounded-xl text-sm transition-all shadow-xs">Confirmar despacho</button>
                 </div>
             @endcan
         </form>
     @elseif($transfer->isReceivable() && $enVehiculo > 0)
         <!-- Recepción: lo recibido sale del vehículo y entra a la bodega destino -->
-        <form method="POST" action="{{ route('inventory-transfers.receive', $transfer) }}" class="bg-surface dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-xs overflow-hidden">
+        <form method="POST" action="{{ route('inventory-transfers.receive', $transfer) }}" data-confirm="¿Confirmar la recepción? Lo recibido entrará a {{ addslashes($transfer->destinationWarehouse?->name) }}." class="bg-surface dark:bg-slate-900 rounded-2xl border border-line dark:border-slate-800 shadow-xs overflow-hidden">
             @csrf
             <div class="px-6 py-4 border-b border-line dark:border-slate-800">
                 <h2 class="font-extrabold text-slate-800 dark:text-white">Verificar y confirmar recepción</h2>
@@ -352,7 +352,7 @@
             </div>
             @can('inventory.recibir_traslados')
                 <div class="px-6 py-4 border-t border-line dark:border-slate-800 flex justify-end">
-                    <button type="submit" onclick="return confirm('¿Confirmar la recepción? Lo recibido entrará a {{ addslashes($transfer->destinationWarehouse?->name) }}.')" class="bg-[#005e66] hover:bg-[#004d54] text-white font-bold py-2.5 px-6 rounded-xl text-sm transition-all shadow-xs">Confirmar recepción</button>
+                    <button type="submit" class="bg-[#005e66] hover:bg-[#004d54] text-white font-bold py-2.5 px-6 rounded-xl text-sm transition-all shadow-xs">Confirmar recepción</button>
                 </div>
             @endcan
         </form>
@@ -496,4 +496,51 @@
         </ol>
     </div>
 </div>
+
+{{-- Modal de confirmación: reemplaza los confirm() nativos del navegador --}}
+<div id="confirm-action-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 dark:bg-black/75 backdrop-blur-xs transition-all duration-200">
+    <div class="transform scale-95 transition-all duration-200 bg-surface dark:bg-slate-800 border border-line dark:border-slate-700 rounded-3xl p-7 max-w-md w-full shadow-2xl relative mx-4">
+        <div class="w-14 h-14 rounded-full border-2 border-teal-300 dark:border-teal-700 bg-teal-50 dark:bg-teal-950/50 flex items-center justify-center mx-auto text-primary dark:text-accent mb-5">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+        </div>
+        <h3 class="text-xl font-extrabold text-slate-800 dark:text-slate-100 tracking-tight text-center">Confirmar acción</h3>
+        <p id="confirm-action-message" class="text-slate-500 dark:text-slate-400 text-sm mt-2 font-medium leading-relaxed text-center"></p>
+        <div class="flex items-center justify-center gap-3 mt-6">
+            <button type="button" onclick="closeModal('confirm-action-modal')" class="px-6 py-2.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-600 dark:text-slate-200 rounded-full font-bold text-sm transition-all">Cancelar</button>
+            <button type="button" id="confirm-action-ok" class="px-6 py-2.5 bg-customTeal-800 dark:bg-sky-600 hover:bg-customTeal-500 dark:hover:bg-sky-500 text-white font-bold rounded-full text-sm shadow-md hover:shadow-lg transition-all">Aceptar</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Intercepta los envíos de formularios con data-confirm y pide confirmación con el modal.
+    (function () {
+        const modal = document.getElementById('confirm-action-modal');
+        const msgEl = document.getElementById('confirm-action-message');
+        const okBtn = document.getElementById('confirm-action-ok');
+        if (!modal || !okBtn) return;
+        let pendingForm = null;
+
+        // Captura antes de que el form se envíe (ya pasó la validación HTML5 del navegador)
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm')) return;
+            e.preventDefault();
+            pendingForm = form;
+            msgEl.textContent = form.getAttribute('data-confirm');
+            openModal('confirm-action-modal');
+        }, true);
+
+        okBtn.addEventListener('click', function () {
+            const form = pendingForm;
+            pendingForm = null;
+            closeModal('confirm-action-modal');
+            if (form) form.submit(); // submit() no vuelve a disparar el evento, así que no re-pregunta
+        });
+
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) closeModal('confirm-action-modal');
+        });
+    })();
+</script>
 @endsection

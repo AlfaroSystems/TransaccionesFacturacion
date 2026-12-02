@@ -15,7 +15,7 @@
             <p class="text-slate-500 dark:text-slate-400 text-sm mt-0.5">Vehículos de la empresa y sus espacios de carga. Cada espacio pertenece a una bodega y es una ubicación de inventario.</p>
         </div>
         @can('vehicles.crear')
-            <x-ui.button :href="route('vehicles.create')" icon="plus">Nuevo Vehículo</x-ui.button>
+            <x-ui.button type="button" icon="plus" onclick="openModal('create-vehicle-modal')">Nuevo Vehículo</x-ui.button>
         @endcan
     </div>
 
@@ -65,7 +65,7 @@
                             </td>
                             <td class="py-4 px-6 text-right whitespace-nowrap">
                                 @can('vehicles.editar')
-                                    <a href="{{ route('vehicles.edit', $vehicle) }}" class="text-xs font-bold text-primary dark:text-accent dark:text-teal-400 hover:underline">Editar</a>
+                                    <button type="button" onclick="openModal('edit-vehicle-modal-{{ $vehicle->id_vehicle }}')" class="text-xs font-bold text-primary dark:text-accent dark:text-teal-400 hover:underline">Editar</button>
                                 @endcan
                                 @can('vehicles.eliminar')
                                     <form method="POST" action="{{ route('vehicles.destroy', $vehicle) }}" class="inline" onsubmit="return confirm('¿Eliminar el vehículo {{ addslashes($vehicle->license_plate) }}?')">
@@ -91,4 +91,47 @@
         @endif
     </div>
 </div>
+
+{{-- Modal de alta --}}
+@can('vehicles.crear')
+    @include('vehicles._modal', ['vehicle' => null])
+@endcan
+
+{{-- Un modal de edición por vehículo (precargado desde el servidor) --}}
+@can('vehicles.editar')
+    @foreach($vehicles as $vehicle)
+        @include('vehicles._modal', ['vehicle' => $vehicle])
+    @endforeach
+@endcan
+
+<script>
+    // Repetidor de espacios de carga: agregar/quitar filas, por cada modal
+    document.querySelectorAll('.vehicle-modal').forEach(function (modal) {
+        const body = modal.querySelector('[data-espacios-body]');
+        const tpl  = modal.querySelector('[data-espacios-tpl]');
+        const add  = modal.querySelector('[data-espacios-add]');
+        if (!body || !tpl || !add) return;
+        let next = parseInt(add.dataset.next || '0', 10);
+        add.addEventListener('click', function () {
+            body.insertAdjacentHTML('beforeend', tpl.innerHTML.replaceAll('__i__', next++));
+        });
+        body.addEventListener('click', function (e) {
+            if (e.target.classList.contains('espacio-quitar')) {
+                e.target.closest('tr').remove();
+            }
+        });
+    });
+</script>
+
+@if($errors->any())
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+        @if(old('modal_type') === 'edit' && old('id'))
+            openModal('edit-vehicle-modal-{{ old('id') }}');
+        @elseif(old('modal_type') === 'create')
+            openModal('create-vehicle-modal');
+        @endif
+    });
+</script>
+@endif
 @endsection

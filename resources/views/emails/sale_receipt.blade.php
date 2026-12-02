@@ -1,7 +1,7 @@
 <x-mail::message>
 # Comprobante de venta {{ $sale->sale_code }}
 
-Estimado/a {{ $sale->customer->name ?? 'cliente' }},
+Estimado/a {{ $sale->buyerName() }},
 
 Adjuntamos el comprobante de su compra realizada el {{ $sale->sale_date?->format('d/m/Y H:i') }}.
 

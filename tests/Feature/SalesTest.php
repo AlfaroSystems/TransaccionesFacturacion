@@ -4,6 +4,9 @@ use App\Models\Branch;
 use App\Models\CashShift;
 use App\Models\Company;
 use App\Models\Customer;
+use App\Models\Department;
+use App\Models\District;
+use App\Models\Municipality;
 use App\Models\InventoryCostAverage;
 use App\Models\InventoryLot;
 use App\Models\InventoryMovement;
@@ -108,7 +111,9 @@ function ventaPayload(object $e, array $override = []): array
 {
     return array_merge([
         'id_branch' => $e->sucursal->id_branch,
-        'id_customer' => $e->customer->id_customer,
+        'buyer_first_name' => 'Juan',
+        'buyer_last_name' => 'Pérez',
+        'buyer_email' => 'comprador@example.com',
         'document_type' => 'invoice',
         'payment_method' => 'cash',
         'tax_rate' => 0,
@@ -241,17 +246,24 @@ it('no se puede vender sin una caja abierta', function () {
     expect(Sale::queryAllBranches()->count())->toBe(0);
 });
 
-it('en Crédito Fiscal guarda el snapshot fiscal del receptor', function () {
+it('en Crédito Fiscal guarda los datos fiscales del receptor escritos en la venta', function () {
     Mail::fake();
     $e = ventaEscenario();
-    $contribuyente = Customer::create([
-        'name' => 'Empresa X, S.A. de C.V.', 'customer_type' => 'taxpayer', 'document_type' => 'nit',
-        'document_number' => '0614-010101-101-1', 'nrc' => '123456-7', 'commercial_line' => 'Comercio', 'address' => 'San Salvador',
-    ]);
+    $dep = Department::create(['code' => 'DP', 'name' => 'Departamento', 'short_name' => 'DP']);
+    $mun = Municipality::create(['id_department' => $dep->id_department, 'code' => 'MU', 'name' => 'Municipio']);
+    $dis = District::create(['id_municipality' => $mun->id_municipality, 'code' => 'DI', 'name' => 'Distrito']);
 
     $this->actingAs($e->vendedor)->post(route('sales.store'), ventaPayload($e, [
-        'id_customer' => $contribuyente->id_customer,
         'document_type' => 'ccf',
+        'receptor_business_name' => 'Empresa X, S.A. de C.V.',
+        'receptor_document_type' => 'nit',
+        'receptor_document_number' => '0614-010101-101-1',
+        'receptor_nrc' => '123456-7',
+        'receptor_line' => 'Comercio',
+        'receptor_address' => 'San Salvador',
+        'receptor_id_department' => $dep->id_department,
+        'receptor_id_municipality' => $mun->id_municipality,
+        'receptor_id_district' => $dis->id_district,
     ]))->assertRedirect();
 
     $sale = Sale::queryAllBranches()->latest('id_sale')->firstOrFail();
@@ -259,14 +271,16 @@ it('en Crédito Fiscal guarda el snapshot fiscal del receptor', function () {
     expect($sale->receptor_nrc)->toBe('123456-7');
     expect($sale->receptor_document_number)->toBe('0614-010101-101-1');
     expect($sale->receptor_line)->toBe('Comercio');
+    expect((int) $sale->receptor_id_department)->toBe((int) $dep->id_department);
 });
 
-it('no permite Crédito Fiscal a un consumidor final', function () {
+it('Crédito Fiscal exige los datos fiscales del receptor', function () {
     Mail::fake();
-    $e = ventaEscenario(); // el cliente del escenario es consumidor final
+    $e = ventaEscenario();
 
+    // CCF sin los campos fiscales del receptor: falla la validación
     $this->actingAs($e->vendedor)->post(route('sales.store'), ventaPayload($e, ['document_type' => 'ccf']))
-        ->assertSessionHasErrors('id_customer');
+        ->assertSessionHasErrors('receptor_business_name');
 
     expect(Sale::queryAllBranches()->count())->toBe(0);
 });
@@ -378,14 +392,28 @@ it('la cartera muestra las compras y el total acumulado del cliente', function (
     $this->actingAs($e->vendedor)->post(route('sales.store'), ventaPayload($e))->assertRedirect();
     $this->post(route('sales.store'), ventaPayload($e, ['lines' => [['id_product_presentation' => $e->presentation->id_product_presentation, 'quantity' => 1]]]))->assertRedirect();
 
+    // El comprador se autoligó a un cliente por su correo
+    $comprador = Customer::where('email', 'comprador@example.com')->firstOrFail();
+
     $viewer = ventaUsuario($e->sucursal, ['customers.ver']);
     $resp = $this->actingAs($viewer)->get(route('customers.cartera'))->assertOk();
 
-    $fila = collect($resp->viewData('customers')->items())->firstWhere('id_customer', $e->customer->id_customer);
+    $fila = collect($resp->viewData('customers')->items())->firstWhere('id_customer', $comprador->id_customer);
     expect($fila)->not->toBeNull();
     expect((int) $fila->compras)->toBe(2);
     expect((float) $fila->total_acumulado)->toBe(160.0);
     expect($fila->ultima_compra)->not->toBeNull();
+});
+
+it('la lista de Precios muestra el costo y el margen de cada presentación', function () {
+    $e = ventaEscenario(); // costo promedio 7; presentación "Unidad" (factor 1) con precio 20
+    $user = ventaUsuario($e->sucursal, ['prices.ver']);
+
+    $this->actingAs($user)
+        ->get(route('prices.index'))
+        ->assertOk()
+        ->assertSee('$ 7.00')   // costo = promedio 7 × factor 1
+        ->assertSee('$ 13.00'); // margen = 20 - 7
 });
 
 it('cambiar el precio cierra el vigente y abre uno nuevo (historial)', function () {

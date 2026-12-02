@@ -18,7 +18,7 @@ class PurchaseOrderService
      */
     private const TRANSITIONS = [
         'draft' => ['issued', 'cancelled'],
-        'issued' => ['cancelled'],
+        'issued' => [],
         'partial_received' => ['closed'],
     ];
 

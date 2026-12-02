@@ -70,7 +70,7 @@
                 </button>
             @endif
 
-            @if(in_array($purchase_order->status, ['draft', 'issued']))
+            @if($purchase_order->status === 'draft')
                 <button type="button" onclick="openStatusModal('{{ route('purchase_orders.updateStatus', $purchase_order->id_purchase_order) }}', 'cancelled', '¿Cancelar Orden de Compra?', 'Esta acción no se puede deshacer y la orden quedará anulada.', 'Sí, cancelar orden', 'rose')" class="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs transition-all flex items-center gap-2 shadow-md">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     <span>Cancelar</span>
@@ -153,7 +153,7 @@
                     </div>
                     <div class="flex justify-between items-center">
                         <span class="text-xs font-bold text-slate-400 uppercase">Cotización Origen:</span>
-                        <span class="font-mono text-xs font-bold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-sm">
+                        <span class="font-mono text-xs font-bold text-body bg-sunken px-2.5 py-0.5 rounded-lg border border-line">
                             {{ $purchase_order->quotation->purchase_quotation_code ?? ($purchase_order->id_purchase_quotation ? '#'.$purchase_order->id_purchase_quotation : 'Ninguna') }}
                         </span>
                     </div>

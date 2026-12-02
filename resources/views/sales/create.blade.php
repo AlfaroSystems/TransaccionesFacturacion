@@ -112,23 +112,32 @@
                         <p class="text-xs font-semibold text-slate-500">Sucursal: <span class="font-bold text-slate-700">{{ $branches->first()->name ?? '—' }}</span></p>
                     @endif
 
-                    <div>
-                        <label class="ui-label">Cliente *</label>
-                        <select name="id_customer" id="id_customer" required class="w-full px-4 py-2.5 rounded-xl border border-line text-sm">
-                            <option value="">Seleccione cliente</option>
-                            @foreach($customers as $customer)
-                                <option value="{{ $customer->id_customer }}">{{ $customer->name }}</option>
-                            @endforeach
-                        </select>
-                        @can('customers.crear')
-                            <button type="button" onclick="openModal('create-customer-modal')" class="text-[11px] text-primary dark:text-accent font-semibold hover:underline">+ Registrar cliente</button>
-                        @endcan
+                    {{-- Comprador (contacto para el comprobante) --}}
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="ui-label">Primer nombre *</label>
+                            <input type="text" name="buyer_first_name" value="{{ old('buyer_first_name') }}" maxlength="100" required class="ui-input">
+                        </div>
+                        <div>
+                            <label class="ui-label">Primer apellido *</label>
+                            <input type="text" name="buyer_last_name" value="{{ old('buyer_last_name') }}" maxlength="100" required class="ui-input">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="ui-label">Teléfono</label>
+                            <input type="text" name="buyer_phone" value="{{ old('buyer_phone') }}" maxlength="30" class="ui-input">
+                        </div>
+                        <div>
+                            <label class="ui-label">Correo *</label>
+                            <input type="email" name="buyer_email" value="{{ old('buyer_email') }}" maxlength="255" required class="ui-input" placeholder="Para el comprobante">
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="ui-label">Documento *</label>
-                            <select name="document_type" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm">
+                            <select name="document_type" x-model="documentType" class="w-full px-3 py-2.5 rounded-xl border border-line text-sm">
                                 <option value="invoice">Factura</option>
                                 <option value="ccf">Crédito Fiscal</option>
                             </select>
@@ -159,6 +168,71 @@
                             </div>
                         </div>
                     </div>
+                    {{-- Datos fiscales del receptor (solo Crédito Fiscal) --}}
+                    <div x-show="documentType === 'ccf'" x-cloak class="space-y-3 p-3 rounded-xl bg-sunken/50 border border-line">
+                        <p class="text-xs font-bold text-primary dark:text-accent uppercase tracking-wider">Datos del receptor (Crédito Fiscal)</p>
+                        <div>
+                            <label class="ui-label">Razón social *</label>
+                            <input type="text" name="receptor_business_name" value="{{ old('receptor_business_name') }}" maxlength="255" class="ui-input">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="ui-label">NRC *</label>
+                                <input type="text" name="receptor_nrc" value="{{ old('receptor_nrc') }}" maxlength="50" class="ui-input">
+                            </div>
+                            <div>
+                                <label class="ui-label">Tipo doc.</label>
+                                <select name="receptor_document_type" class="ui-input">
+                                    <option value="nit" @selected(old('receptor_document_type') === 'nit')>NIT</option>
+                                    <option value="dui" @selected(old('receptor_document_type') === 'dui')>DUI</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="ui-label">NIT / DUI *</label>
+                            <input type="text" name="receptor_document_number" value="{{ old('receptor_document_number') }}" maxlength="50" class="ui-input">
+                        </div>
+                        <div>
+                            <label class="ui-label">Giro / Actividad económica *</label>
+                            <input type="text" name="receptor_line" value="{{ old('receptor_line') }}" maxlength="255" class="ui-input">
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="ui-label">Departamento *</label>
+                                <select name="receptor_id_department" id="receptor_id_department" class="ui-input">
+                                    <option value="">Seleccione</option>
+                                    @foreach($departments as $dept)
+                                        <option value="{{ $dept->id_department }}" @selected(old('receptor_id_department') == $dept->id_department)>{{ $dept->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="ui-label">Municipio *</label>
+                                <select name="receptor_id_municipality" id="receptor_id_municipality" class="ui-input">
+                                    <option value="">Seleccione</option>
+                                    @foreach($municipalities as $muni)
+                                        <option value="{{ $muni->id_municipality }}" data-parent="{{ $muni->id_department }}" @selected(old('receptor_id_municipality') == $muni->id_municipality)>{{ $muni->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="ui-label">Distrito *</label>
+                                <select name="receptor_id_district" id="receptor_id_district" class="ui-input">
+                                    <option value="">Seleccione</option>
+                                    @foreach($districts as $dist)
+                                        <option value="{{ $dist->id_district }}" data-parent="{{ $dist->id_municipality }}" @selected(old('receptor_id_district') == $dist->id_district)>{{ $dist->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div>
+                                <label class="ui-label">Dirección *</label>
+                                <input type="text" name="receptor_address" value="{{ old('receptor_address') }}" maxlength="255" class="ui-input">
+                            </div>
+                        </div>
+                    </div>
+
                     <div>
                         <label class="ui-label">IVA (%)</label>
                         <input type="number" name="tax_rate" x-model.number="taxRate" min="0" max="100" step="0.01"
@@ -190,28 +264,8 @@
     @endif
 </div>
 
-{{-- MODAL: alta rápida de cliente sin salir de la venta --}}
-@can('customers.crear')
-<div id="create-customer-modal" class="hidden fixed inset-0 z-50 items-center justify-center bg-slate-900/60 dark:bg-black/70 backdrop-blur-xs p-4">
-    <div class="bg-surface rounded-3xl p-6 max-w-3xl w-full pop-shadow mx-4 max-h-[90vh] overflow-y-auto border border-line">
-        <div class="flex items-center justify-between border-b border-line pb-4 mb-6">
-            <h3 class="text-xl font-extrabold text-body">Registrar nuevo cliente</h3>
-            <button type="button" onclick="closeModal('create-customer-modal')" class="text-muted hover:text-body text-xl">✕</button>
-        </div>
-        <form id="sale-customer-form" action="{{ route('customers.store') }}" method="POST" class="space-y-5">
-            @csrf
-            @include('customers._form', ['customer' => null, 'prefix' => 'sale_cust_'])
-            <div class="flex justify-end gap-3 pt-4 border-t border-line">
-                <button type="button" onclick="closeModal('create-customer-modal')" class="px-6 py-2.5 rounded-xl bg-sunken text-body font-bold text-sm hover:brightness-95">Cancelar</button>
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-hover text-on-primary font-bold text-sm">Guardar cliente</button>
-            </div>
-        </form>
-    </div>
-</div>
-@endcan
-
 <script>
-    // --- Alta rápida de cliente desde el modal de la venta ---
+    // --- Cascada Departamento → Municipio → Distrito del receptor (Crédito Fiscal) ---
     function setupCustomerGeo(prefix) {
         const deptSelect = document.getElementById(prefix + 'id_department');
         const muniSelect = document.getElementById(prefix + 'id_municipality');
@@ -233,60 +287,8 @@
         deptSelect.addEventListener('change', filterMunis);
         muniSelect.addEventListener('change', filterDists);
     }
-    function toggleCustomerNrc(prefix) {
-        const typeSelect = document.getElementById(prefix + 'customer_type');
-        const nrcWrap = document.getElementById(prefix + 'nrc_wrap');
-        if (!typeSelect || !nrcWrap) return;
-        const apply = () => nrcWrap.classList.toggle('hidden', typeSelect.value !== 'taxpayer');
-        typeSelect.addEventListener('change', apply);
-        apply();
-    }
     document.addEventListener('DOMContentLoaded', function () {
-        setupCustomerGeo('sale_cust_');
-        toggleCustomerNrc('sale_cust_');
-
-        const form = document.getElementById('sale-customer-form');
-        if (form) {
-            form.addEventListener('submit', async function (e) {
-                e.preventDefault();
-                const btn = form.querySelector('button[type="submit"]');
-                btn.disabled = true;
-                try {
-                    const res = await fetch(form.action, {
-                        method: 'POST',
-                        headers: {
-                            'X-Requested-With': 'XMLHttpRequest',
-                            'Accept': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
-                        },
-                        body: new FormData(form),
-                    });
-                    if (res.status === 201) {
-                        const data = await res.json();
-                        const select = document.getElementById('id_customer');
-                        const opt = document.createElement('option');
-                        opt.value = data.id_customer;
-                        opt.textContent = data.name;
-                        select.appendChild(opt);
-                        select.value = data.id_customer;
-                        closeModal('create-customer-modal');
-                        form.reset();
-                        toggleCustomerNrc('sale_cust_');
-                        if (window.sileo) window.sileo.success('Cliente registrado y seleccionado.', '¡Listo!');
-                    } else if (res.status === 422) {
-                        const { errors } = await res.json();
-                        const first = Object.values(errors)[0][0];
-                        if (window.sileo) window.sileo.error(first, 'Revise los datos'); else alert(first);
-                    } else {
-                        throw new Error('HTTP ' + res.status);
-                    }
-                } catch (err) {
-                    if (window.sileo) window.sileo.error('No se pudo registrar el cliente.', 'Error'); else alert('No se pudo registrar el cliente.');
-                } finally {
-                    btn.disabled = false;
-                }
-            });
-        }
+        setupCustomerGeo('receptor_');
     });
 
     function pos() {
@@ -297,6 +299,7 @@
             openList: false,
             taxRate: 13,
             paymentMethod: 'cash',
+            documentType: 'invoice',
             get filtered() {
                 const s = this.search.trim().toLowerCase();
                 if (!s) return this.products.slice(0, 20);
